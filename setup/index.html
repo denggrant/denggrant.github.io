@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>特斯拉只读接入设置</title></head>
+<body style="font-family:sans-serif;padding:2em;max-width:640px">
+<h2>特斯拉只读接入设置</h2>
+<p>此页面只在你的浏览器里运行：Client Secret 只会发送给特斯拉官方接口，不会上传到其他任何地方。</p>
+<label>Client Secret<br><input id="secret" type="password" style="width:100%" autocomplete="off"></label><br><br>
+<label>授权码 code<br><input id="code" style="width:100%" autocomplete="off"></label><br><br>
+<button id="go" style="padding:.6em 1.4em">开始设置</button>
+<pre id="out" style="white-space:pre-wrap;word-break:break-all;background:#f4f4f4;padding:1em"></pre>
+<script>
+const CID='11396377-51f5-4f69-b212-450f42df7c1d';
+const AUD='https://fleet-api.prd.cn.vn.cloud.tesla.cn';
+const q=new URLSearchParams(location.search);
+if(q.get('code'))document.getElementById('code').value=q.get('code');
+const out=document.getElementById('out');
+function log(s){out.textContent+=s+'\n';}
+async function token(fields){
+  const r=await fetch('https://auth.tesla.cn/oauth2/v3/token',{method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams(fields)});
+  return [r.status, await r.json().catch(()=>({}))];
+}
+document.getElementById('go').onclick=async()=>{
+  out.textContent='';
+  const secret=document.getElementById('secret').value.trim();
+  const code=document.getElementById('code').value.trim();
+  try{
+    log('1) 获取 partner token...');
+    let [s,b]=await token({grant_type:'client_credentials',client_id:CID,client_secret:secret,
+      scope:'openid vehicle_device_data vehicle_location',audience:AUD});
+    log('   状态 '+s+(b.access_token?' 成功':' 失败 '+JSON.stringify(b)));
+    if(b.access_token){
+      log('2) 注册域名 denggrant.github.io...');
+      const r=await fetch(AUD+'/api/1/partner_accounts',{method:'POST',
+        headers:{'Authorization':'Bearer '+b.access_token,'Content-Type':'application/json'},
+        body:JSON.stringify({domain:'denggrant.github.io'})});
+      log('   状态 '+r.status+' '+(await r.text()).slice(0,300));
+    }
+    log('3) 用授权码交换令牌...');
+    [s,b]=await token({grant_type:'authorization_code',client_id:CID,client_secret:secret,
+      code:code,redirect_uri:'https://denggrant.github.io/callback/',audience:AUD});
+    log('   状态 '+s);
+    if(b.refresh_token){log('REFRESH_TOKEN='+b.refresh_token);log('设置完成，请把浏览器交还给 Muse。');}
+    else log('失败 '+JSON.stringify(b));
+  }catch(e){log('出错: '+e.message);}
+};
+</script>
+</body></html>
