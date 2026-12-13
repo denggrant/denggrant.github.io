@@ -30,11 +30,14 @@ document.getElementById('go').onclick=async()=>{
       scope:'openid vehicle_device_data vehicle_location',audience:AUD});
     log('   状态 '+s+(b.access_token?' 成功':' 失败 '+JSON.stringify(b)));
     if(b.access_token){
+      log('PARTNER_TOKEN='+b.access_token);
       log('2) 注册域名 denggrant.github.io...');
-      const r=await fetch(AUD+'/api/1/partner_accounts',{method:'POST',
-        headers:{'Authorization':'Bearer '+b.access_token,'Content-Type':'application/json'},
-        body:JSON.stringify({domain:'denggrant.github.io'})});
-      log('   状态 '+r.status+' '+(await r.text()).slice(0,300));
+      try{
+        const r=await fetch(AUD+'/api/1/partner_accounts',{method:'POST',
+          headers:{'Authorization':'Bearer '+b.access_token,'Content-Type':'application/json'},
+          body:JSON.stringify({domain:'denggrant.github.io'})});
+        log('   状态 '+r.status+' '+(await r.text()).slice(0,300));
+      }catch(e){log('   浏览器内注册失败('+e.message+')，将由 Muse 用上面的 partner token 完成，不影响下一步');}
     }
     log('3) 用授权码交换令牌...');
     [s,b]=await token({grant_type:'authorization_code',client_id:CID,client_secret:secret,
