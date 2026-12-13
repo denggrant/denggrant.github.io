@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>授权完成</title></head>
+<body style="font-family:sans-serif;padding:2em">
+<h2>特斯拉授权已完成</h2>
+<p>授权码已生成，Muse 会自动读取。请回到聊天窗口。</p>
+<p id="code" style="word-break:break-all;color:#888"></p>
+<script>
+var p=new URLSearchParams(location.search);
+document.getElementById('code').textContent=p.get('code')?('code: '+p.get('code')):'未收到授权码';
+</script>
+</body></html>
